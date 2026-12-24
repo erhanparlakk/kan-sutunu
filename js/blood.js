@@ -135,15 +135,17 @@ function setPet(id) { if (comp) { scene.remove(comp.m); comp=null; } S.pet=id; i
 function petXp(v) { const p=comp&&S.pets[S.pet]; if (!p||p.l>=99) return; p.x+=v; while (p.l<99&&p.x>=petNeed(p.l)) { p.x-=petNeed(p.l); p.l++; toast(PET[S.pet].n+' seviye '+p.l); } }
 // Yanındaki pet ya da yaratık yerdeki kutuya gider, içindekileri çantana koyar.
 const Gt={full:0, box:null,
+  // Ayar açıksa Sıradan itemler yerde satılır; taşlar ve üstündekinden iyi olanlar kalır
+  junk(it) { if (opt.os!=='evet'||it.t==='x'||it.t==='s'||it.rar||it.up||it.uq) return false; const p=gearPow(); return !(usable(it)&&slotsOf(it).some(k=>tryOn(it,k,gearPow)>p*1.0005)); },
   // çanta doluysa yalnızca kağıt ya da iksir olan kutuya gider
-  can(b) { return !!b.pot||S.bag.length<BAG||b.items.some(i=>i.t==='x'); },
+  can(b) { return !!b.pot||S.bag.length<BAG||b.items.some(i=>i.t==='x'||this.junk(i)); },
   find(c,foe,top) { if (opt.gt==='yok'||P.dead||Ar.on) return null; const R=top?30:24; let o=null, bd=1e9; for (const b of boxes) { const a=tm-b.t0, d=dist(b,c); if (a<(foe&&!top?6:1)||dist(b,P)>R||d>=bd||!this.can(b)||(Dg.on&&!(b===this.box)&&!Dg.los(c.x,c.z,b.x,b.z))) continue; o=b; bd=d; } if (o!==this.box) { this.box=o; this.t0=tm; }
     if (S.bag.length>=BAG&&tm>this.full&&boxes.some(b=>dist(b,P)<R&&b.items.length)) { this.full=tm+60; toast('Çanta dolu, kutular yerde bekliyor'); } return o; },
   late() { return tm-this.t0>6; },
-  take(b,c) { const y=groundY(c.x,c.z)+1.6; let n=0; const say=(t,q)=>floatTxt(c.x,y+n++*.55,c.z,t,q); if (!b.op) { b.op=1; Dy.ev('kutu'); }
+  take(b,c) { const y=groundY(c.x,c.z)+1.6; let n=0, sn=0, sg=0; const say=(t,q)=>floatTxt(c.x,y+n++*.55,c.z,t,q); if (!b.op) { b.op=1; Dy.ev('kutu'); }
     if (b.pot) { const k=b.pk||'p1'; addPot(k,b.pot); say(`+${b.pot} ${POT[k].n}`,'#ff8fa3'); b.pot=0; }
-    for (const it of [...b.items]) { if (it.t==='x') S.mt[it.id]=(S.mt[it.id]||0)+it.q; else if (S.bag.length<BAG) { S.bag.push(it); if (it.rar>2) toast(`${RAR[it.rar].n} item çantanda: ${itemName(it)}`); } else continue; b.items.splice(b.items.indexOf(it),1); say(itemName(it)+(it.t==='x'&&it.q>1?' x'+it.q:''),RAR[it.rar].c); }
-    if (!b.items.length) rmBox(b); this.box=null; snd('take'); UI.hud(); },
+    for (const it of [...b.items]) { if (it.t==='x') S.mt[it.id]=(S.mt[it.id]||0)+it.q; else if (this.junk(it)) { const g=sellPrice(it); S.gold+=g; b.items.splice(b.items.indexOf(it),1); sn++; sg+=g; continue; } else if (S.bag.length<BAG) { S.bag.push(it); if (it.rar>2) toast(`${RAR[it.rar].n} item çantanda: ${itemName(it)}`); } else continue; b.items.splice(b.items.indexOf(it),1); say(itemName(it)+(it.t==='x'&&it.q>1?' x'+it.q:''),RAR[it.rar].c); }
+    if (sn) say(`${sn} item satıldı, +${nf(sg)} altın`,'#ffc93d'); if (!b.items.length) rmBox(b); this.box=null; snd('take'); UI.hud(); },
   ride() { if (opt.gt==='yok') return; for (const b of [...boxes]) if (tm-b.t0>1&&dist(b,P)<5&&this.can(b)) return this.take(b,P); },
 };
 function updComp(dt) {

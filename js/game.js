@@ -157,7 +157,7 @@ const warn=(x,z,r,t)=>{ decal(disc(x,z,r),'#ff2b2b',.3,t); decal(disc(x,z,r,r-.2
 const ringFx=(x,z,r,c)=>decal(disc(x,z,r,r*.72),c,.85,.4,1);
 function quake(x,z,r,el,q) { decal(disc(x,z,r),EL[el].c,.5,.35,1); ringFx(x,z,r,'#fff'); burst(x,groundY(x,z)+.5,z,EL[el].c,q?8:18); if(!q){ P.shake=.35; snd('boom'); } }
 let pim, parts=[]; const pm=new T.Matrix4(), pq=new T.Quaternion(), pv=new T.Vector3(), pS=new T.Vector3();
-function burst(x,y,z,c,n) { const cc=C(c); for(let i=0;i<n;i++) { if (parts.length>=280) parts.shift(); const a=Math.random()*6.28, s=2+Math.random()*5; parts.push({x,y,z,vx:Math.sin(a)*s,vy:2+Math.random()*6,vz:Math.cos(a)*s,l:.5+Math.random()*.4,s:.1+Math.random()*.16,c:cc}); } }
+function burst(x,y,z,c,n) { const cc=C(c); n=Math.ceil(n*Gfx.fx()); for(let i=0;i<n;i++) { if (parts.length>=280) parts.shift(); const a=Math.random()*6.28, s=2+Math.random()*5; parts.push({x,y,z,vx:Math.sin(a)*s,vy:2+Math.random()*6,vz:Math.cos(a)*s,l:.5+Math.random()*.4,s:.1+Math.random()*.16,c:cc}); } }
 function updFx(dt) {
   parts=parts.filter(p=>(p.l-=dt)>0); parts.forEach((p,i)=>{ p.vy-=16*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; const s=p.s*Math.min(1,p.l*3); pq.setFromAxisAngle(pv.set(0,1,0),p.l*9); pm.compose(pv.set(p.x,p.y,p.z),pq,pS.set(s,s,s)); pim.setMatrixAt(i,pm); pim.setColorAt(i,p.c); });
   pim.count=parts.length; pim.instanceMatrix.needsUpdate=true; if (pim.instanceColor) pim.instanceColor.needsUpdate=true;
@@ -277,7 +277,7 @@ function updPlayer(dt) {
   // kamera
   Cm.tick(dt,l); let cp=Dg.on?Math.max(.52,camPitch):camPitch;
   const bn=E.some(e=>(e.boss||e.final)&&e.m&&!e.dead&&e.st==='chase'); P.zm=lerp(P.zm||1,bn?1.4:1,Math.min(1,dt*2));
-  const por=cam.aspect<1, cd0=camDist*P.zm*(por?1.12:1)*(Mo.on?1.25:1), hy=P.y+(por?2.2:2)+(Mo.on?Mo.h*.7:0), fr=Cm.clear(cd0,cp,hy)/cd0; Cm.fr=lerp(Cm.fr||1,fr,Math.min(1,dt*(fr<(Cm.fr||1)?9:2.5))); const cd=cd0*Cm.fr; cp+=(1-Cm.fr)*.45; const ov=E.some(e=>{ if (!e.m||e.dead||e.rad<1.1) return false; const dx=e.x-P.x, dz=e.z-P.z, b=-dx*Math.sin(camYaw)-dz*Math.cos(camYaw); return b>.5&&b<cd0&&Math.abs(dx*Math.cos(camYaw)-dz*Math.sin(camYaw))<e.rad+.5; }); Cm.up=lerp(Cm.up||0,ov?1:0,Math.min(1,dt*3)); cp+=Cm.up*.42; const cx=P.x-Math.sin(camYaw)*Math.cos(cp)*cd, cz=P.z-Math.cos(camYaw)*Math.cos(cp)*cd; P.shake=Math.max(0,P.shake-dt); const q=P.shake*.8;
+  const por=cam.aspect<1, cd0=camDist*P.zm*(por?1.12:1)*(Mo.on?1.25:1), hy=P.y+(por?2.2:2)+(Mo.on?Mo.h*.7:0), fr=Cm.clear(cd0,cp,hy)/cd0; Cm.fr=lerp(Cm.fr||1,fr,Math.min(1,dt*(fr<(Cm.fr||1)?9:2.5))); const cd=cd0*Cm.fr; cp+=(1-Cm.fr)*.45; const ov=E.some(e=>{ if (!e.m||e.dead||e.rad<1.1) return false; const dx=e.x-P.x, dz=e.z-P.z, b=-dx*Math.sin(camYaw)-dz*Math.cos(camYaw); return b>.5&&b<cd0&&Math.abs(dx*Math.cos(camYaw)-dz*Math.sin(camYaw))<e.rad+.5; }); Cm.up=lerp(Cm.up||0,ov?1:0,Math.min(1,dt*3)); cp+=Cm.up*.42; const cx=P.x-Math.sin(camYaw)*Math.cos(cp)*cd, cz=P.z-Math.cos(camYaw)*Math.cos(cp)*cd; P.shake=Math.max(0,P.shake-dt); const q=opt.ss==='yok'?0:P.shake*.8;
   cam.position.set(cx+(Math.random()-.5)*q,Math.max(groundY(cx,cz)+1,hy+Math.sin(cp)*cd)+(Math.random()-.5)*q,cz); cam.lookAt(P.x+Math.sin(camYaw)*3,hy+(por?.55:.3),P.z+Math.cos(camYaw)*3);
 }
 const refreshShards=()=>World.shards.forEach((m,i)=>{ const on=S.shards.includes(REG[i].id)&&!0; m.visible=!on; });

@@ -31,7 +31,7 @@ function bindInput() {
   const look=$('#look'), st=$('#stick'), kn=st.firstElementChild, pts={}; let stick=null;
   const home=()=>{ st.style.left=st.style.top=''; st.style.bottom=''; kn.style.transform=''; input.x=input.y=0; };
   look.addEventListener('pointerdown',e=>{ audio(); try { look.setPointerCapture(e.pointerId); } catch {} if (e.pointerType!=='mouse'&&e.clientX<innerWidth*.46&&stick===null) { stick=e.pointerId; pts[e.pointerId]=[e.clientX,e.clientY]; st.style.left=e.clientX-59+'px'; st.style.top=e.clientY-59+'px'; st.style.bottom='auto'; } else pts[e.pointerId]=[e.clientX,e.clientY]; });
-  look.addEventListener('pointermove',e=>{ const p=pts[e.pointerId]; if (!p) return; let dx=e.clientX-p[0], dy=e.clientY-p[1]; if (e.pointerId===stick) { const l=Math.hypot(dx,dy), k=l>50?50/l:1; dx*=k; dy*=k; kn.style.transform=`translate(${dx}px,${dy}px)`; input.x=dx/50; input.y=dy/50; } else { camYaw-=dx*.0075; Cm.hold=1.2; Cm.lk=null; pts[e.pointerId]=[e.clientX,e.clientY]; } });
+  look.addEventListener('pointermove',e=>{ const p=pts[e.pointerId]; if (!p) return; let dx=e.clientX-p[0], dy=e.clientY-p[1]; if (e.pointerId===stick) { const l=Math.hypot(dx,dy), k=l>50?50/l:1; dx*=k; dy*=k; kn.style.transform=`translate(${dx}px,${dy}px)`; input.x=dx/50; input.y=dy/50; } else { camYaw-=dx*.0075*(opt.cs||100)/100; Cm.hold=1.2; Cm.lk=null; pts[e.pointerId]=[e.clientX,e.clientY]; } });
   const up=e=>{ delete pts[e.pointerId]; if (e.pointerId===stick) { stick=null; home(); } }; for (const t of ['pointerup','pointercancel','lostpointercapture']) look.addEventListener(t,up);
   look.addEventListener('wheel',e=>{ camDist=clamp(camDist+e.deltaY*.01,7,18); },{passive:true});
   const fire={roll:dodge,pot:potion,psw:potSwap,s0:()=>cast(0),s1:()=>cast(1),s2:()=>cast(2),s3:()=>cast(3),s4:()=>cast(4)};
@@ -69,7 +69,7 @@ function loop(now) {
   if (Pw.frozen()&&Pw.fz) { last=now; if (UI.open==='bag'||UI.open==='cmp') { const c=$('#fig'); if (c) Fig.draw(c,now/1000); } Th.tick(now/1000); return; }
   const dt=Math.min(.05,(now-last)/1000||0), raw=now-last; last=now;
   if (running) { if (Cer.on) Cer.frame(dt); else if (!UI.busy()) step(dt); UI.frame(dt); World.update(dt,now/1000,P,Pl.r||reg);
-    if (!document.hidden&&raw<400) { frames++; if (raw>42) slow++; if (frames>150) { if (slow>90) { if (opt.sh) setShadows(false); else if (World.gr.instanceMatrix.count>900) { World.gr.instanceMatrix.count=900; World.gp.x=1e9; } else if ((opt.pr||2)>1) { opt.pr=Math.max(1,(opt.pr||2)-.5); resize(); } } frames=slow=0; } }
+    if (!document.hidden&&raw<400) { frames++; if (raw>42) slow++; if (frames>150) { if (slow>90) { Gfx.slow(); } frames=slow=0; } }
   } else if (hero) { const t=now/1000, por=cam.aspect<1; animate(hero,t,0,0); hero.rotation.y=.35+Math.sin(t*.5)*.25; const hz=17; cam.position.set(por?0:-2.9,2.6,hz+(por?8:5.6)); cam.lookAt(por?0:-2.9,por?.6:1.5,hz-1); World.update(dt,t,{x:0,y:0,z:14},null); }
   if (running) Dy.tick(now); if (running&&(UI.open==='bag'||UI.open==='cmp')) { const c=$('#fig'); if (c) Fig.draw(c,now/1000); }
   if (running) Th.tick(now/1000);
@@ -90,9 +90,9 @@ async function boot(d) {
   await new Promise(r=>setTimeout(r,30));
   try { ren=new T.WebGLRenderer({canvas:$('#gl'),antialias:true,powerPreference:'high-performance'}); } catch { $('#ts').textContent='Bu tarayıcıda WebGL kapalı, oyun açılamıyor.'; return; }
   try { await loadArt(k=>{ $('#ts').textContent='Dünya yükleniyor, %'+Math.round(k*100); $('#ldb').style.width=k*100+'%'; }); } catch(e) { console.warn(e); $('#ts').textContent='Modeller inmedi. Bağlantını kontrol edip sayfayı yenile.'; return; } $('#ld').hidden=true;
-  ren.shadowMap.enabled=opt.sh; ren.shadowMap.type=T.PCFSoftShadowMap; ren.shadowMap.autoUpdate=false; ren.toneMapping=T.ACESFilmicToneMapping; ren.toneMappingExposure=1.12; scene=new T.Scene(); cam=new T.PerspectiveCamera(52,1,.2,260); World.build(scene); World.env(ren); Ar.build(); World.sun.castShadow=opt.sh;
+  opt.sh=Gfx.q.go>0; ren.shadowMap.enabled=opt.sh; ren.shadowMap.type=T.PCFSoftShadowMap; ren.shadowMap.autoUpdate=false; ren.toneMapping=T.ACESFilmicToneMapping; ren.toneMappingExposure=1.12; scene=new T.Scene(); cam=new T.PerspectiveCamera(52,1,.2,260); World.build(scene); World.env(ren); Ar.build(); World.sun.castShadow=opt.sh;
   pim=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial(),280); pim.frustumCulled=false; pim.count=0; pim.setColorAt(0,C('#fff')); scene.add(pim);
-  UI.init(); bindInput(); resize(); showHero(); requestAnimationFrame(loop);
+  UI.init(); bindInput(); setCam(); Gfx.apply(); showHero(); requestAnimationFrame(loop);
   if (d&&d.s) { findCloud().catch(()=>{}); return start(d.s); }
   $('#ts').textContent='Kaydın aranıyor…'; await Promise.race([findCloud().catch(()=>{}),new Promise(r=>setTimeout(r,7000))]); if (!running) titleMenu();
 }
