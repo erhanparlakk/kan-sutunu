@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kan Sütunu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="Kan Sütunu, 3D açık dünya aksiyon RPG oyunu.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kan Sütunu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b2a2a">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="f/f.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vig"></div>
+<canvas id="frz" hidden aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="wpin" hidden aria-hidden="true"><b></b></div>
+<div id="hud" hidden>
+  <div id="look"></div>
+  <div id="stick"><i></i></div>
+  <section id="me">
+    <button id="cls" aria-label="Sınıf değiştir"></button>
+    <div>
+      <div id="lv"></div>
+      <div class="bar hp"><i id="hpi"></i><u id="shi"></u><b id="hpt"></b></div>
+      <div class="bar xp"><i id="xpi"></i></div>
+    </div>
+  </section>
+  <nav id="menu"></nav>
+  <div id="qbox"><button id="way" hidden aria-label="Hedefi haritada göster"></button><button id="track" aria-label="Görevler"></button></div>
+  <button id="mini" aria-label="Haritayı aç"><canvas width="192" height="192"></canvas></button>
+  <div id="zone"></div>
+  <div id="bossbar" hidden><span></span><div class="bar"><i></i></div></div>
+  <button id="ctx" hidden></button>
+  <div id="act"></div>
+  <div id="team"></div>
+  <div id="cap" hidden></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"><header><h2></h2><button id="px" aria-label="Kapat">Kapat</button></header><div id="pb"></div></div></div>
+<div id="say" hidden><div><b></b><p></p><button>Devam</button></div></div>
+
+<div id="pick" hidden><div role="dialog" aria-modal="true"><h2></h2><p></p><div></div></div></div>
+<div id="fade"></div>
+<button id="skip" class="btn" hidden>Töreni atla</button>
+
+<div id="title">
+  <div class="t">
+    <h1>Kan Sütunu</h1>
+    <p id="ts">Dünya yükleniyor…</p>
+    <div id="ld"><i id="ldb"></i></div>
+  </div>
+  <div id="tb"></div>
+  <p id="a2h" hidden>Uygulama olarak kurmak için: Safari’de Paylaş, sonra Ana Ekrana Ekle.</p>
+  <script>if (/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone) document.querySelector('#a2h').hidden=false;</script>
+</div>
+
+<script>window.KSAPP=1; if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); if (navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script>
+// Önce 3D kütüphanesi, sonra oyun dosyaları sırayla.
+Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(([M,g,u])=>{
+  window.THREE={...M,GLTFLoader:g.GLTFLoader,skclone:u.clone};
+  for (const f of ['data','models','look','world','crdata','crmodel','game','ui','skills','gear','sets','quest','blood','market','arena','creature','main']) { const s=document.createElement('script'); s.src='js/'+f+'.js'; s.async=false; document.body.append(s); }
+}).catch(()=>{ document.querySelector('#ts').textContent='3D kütüphanesi inmedi. Bağlantını kontrol edip sayfayı yenile.'; });
+</script>
+</body>
+</html>
