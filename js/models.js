@@ -134,7 +134,7 @@ const BASE={ates:'#c2502c',su:'#3f86c4',toprak:'#b0713c',cimen:'#5fa345',zehir:'
 const LOOKS={'Yaprak Tilki':['fox',1.5,.25],'Pembe Kedi':['fox',1.6,.85],'Kaya Koçu':['bull',1.9],'Yeşil Boynuz':['stag',3.1,.35],'Güneş Aslanı':['wolf',1.9,.85],'Altın Aslan':['wolf',2.2,.9],'Kıskaç':['spider',1.3,.8],'Kelebek':['wasp',1.8,.8],'Esinti Kuşu':['wasp',1.7,.6],'Fırtına Tuğrul':['dragon',2.6,.75],'Çelik Kartal':['dragon',2.6,.8],'Kanyon Dedesi':['trice',3,.55],'Bukrek':['trex',3.4,.55],'Yamaç':['trice',2.8,.6]};
 const FLY={bat:1.1,wasp:1,dragon:.5};
 function makeMob(plan,el,i,boss,o={}) {
-  const tint='#'+shade(BASE[el],boss?-.05:[0,.14,-.14][i]||0).getHexString(), rim=C(EL[el].c).multiplyScalar(boss?1.1:.6), lk=LOOKS[o.n]; let m;
+  const tint='#'+shade(BASE[el],boss?-.05:[0,.14,-.14][i]||0).getHexString(), rim=C(EL[el].c).multiplyScalar(boss?1.1:.6), lk=LOOKS[o.lk||o.n]; let m;
   const beast=(f,h,amt=.65)=>rig(f,{h,tint,amt,rim,fly:FLY[f],rough:.7});
   if (lk) m=beast(lk[0],lk[1],lk[2]);
   else if (plan==='golem') m=golem({tint,rim:EL[el].c});

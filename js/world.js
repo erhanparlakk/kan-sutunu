@@ -12,7 +12,10 @@ const WR = 362, HOME = 42, CELL = 4, N = 200, HALF = N*CELL/2, LIQ = -1.7;
 const bossAt = REG.map(r => { const s=(r.a1-r.a0)*.27, R = r.ring?[238,238,322]:[108,112,168];
   return [[-s,R[0]],[s,R[1]],[0,R[2]]].map(([a,d]) => ({x:Math.sin(r.mid+a)*d, z:Math.cos(r.mid+a)*d})); });
 const shrineAt = REG.map(r => { const d = r.ring?212:68; return {x:Math.sin(r.mid)*d, z:Math.cos(r.mid)*d}; });
-const flat = [...bossAt.flat().map(p=>({...p,r:13})), ...shrineAt.map(p=>({...p,r:5})), ...[['su',140],['ates',140],['isik',282],['karanlik',282]].map(([k,d])=>{ const m=REG.find(r=>r.id===k).mid; return {x:Math.sin(m)*d,z:Math.cos(m)*d,r:10}; })];
+// Zindan ağızları ve uzak köyler: bölge içindeki açı payı ve uzaklık
+const inReg=(r,a,d)=>({x:Math.sin(r.mid+a*(r.a1-r.a0))*d,z:Math.cos(r.mid+a*(r.a1-r.a0))*d}), dunAt=REG.map(r=>inReg(r,-.3,r.ring?294:150)), TWR=20;
+const townAt=[['buz',.29,302],['psisik',.29,302],['ejder',.29,302]].map(([id,a,d])=>{ const r=REG.find(r=>r.id===id); return {...inReg(r,a,d),r}; });
+const flat = [...dunAt.map(p=>({...p,r:7})), ...townAt.map(p=>({x:p.x,z:p.z,r:TWR})), ...bossAt.flat().map(p=>({...p,r:13})), ...shrineAt.map(p=>({...p,r:5})), ...[['su',140],['ates',140],['isik',282],['karanlik',282]].map(([k,d])=>{ const m=REG.find(r=>r.id===k).mid; return {x:Math.sin(m)*d,z:Math.cos(m)*d,r:10}; })];
 
 function regionAt(x, z) {
   if (x>600) return null;
@@ -44,9 +47,10 @@ const inLiquid = (x,z) => groundY(x,z) < LIQ+.12;
 const solids = {}; // çarpışma ızgarası
 const sk = (x,z) => Math.floor(x/8)+','+Math.floor(z/8);
 function addSolid(x,z,r) { const o={x,z,r}; for (let a=-1;a<2;a++) for (let b=-1;b<2;b++) { const k=sk(x+a*8,z+b*8); (solids[k]=solids[k]||[]).push(o); } }
+const inTown=p=>townAt.some(t=>Math.hypot(p.x-t.x,p.z-t.z)<TWR-1), safeAt=p=>Math.hypot(p.x,p.z)<HOME-6||inTown(p);
 function collide(p, rad) {
   for (const o of solids[sk(p.x,p.z)]||[]) { const dx=p.x-o.x, dz=p.z-o.z, d=Math.hypot(dx,dz), m=o.r+rad; if (d<m && d>.001) { p.x=o.x+dx/d*m; p.z=o.z+dz/d*m; } }
-  if (inAr(p.x)) { const d=Math.hypot(p.x-ARX,p.z); if (d>ARR) { p.x=ARX+(p.x-ARX)/d*ARR; p.z*=ARR/d; } return; }
+  if (inAr(p.x)) { if (Dg.on) return Dg.col(p,rad); const d=Math.hypot(p.x-ARX,p.z); if (d>ARR) { p.x=ARX+(p.x-ARX)/d*ARR; p.z*=ARR/d; } return; }
   const r=Math.hypot(p.x,p.z); if (r>WR-4) { p.x*=(WR-4)/r; p.z*=(WR-4)/r; }
 }
 
@@ -74,13 +78,13 @@ const World = {
       for (let j=0;j<=CH;j++) for (let i=0;i<=CH;i++) { const x=(ci+i)*step-HALF, z=(cj+j)*step-HALF, y=groundY(x,z), n=nrm(x,z), R=Math.hypot(x,z), r=regionAt(x,z), q=noise(x*.13+7,z*.13); let rock=0, cob=0;
         if (!r) { col.copy(vil[0]).lerp(vil[1],q); const an=Math.atan2(x,z), rd=REG.reduce((m,g)=>g.ring||Math.cos(an-g.mid)<0?m:Math.min(m,Math.abs(Math.sin(an-g.mid)*R)),9), p=Math.max(1-smooth(2.4,4.4,Math.abs(R-15)),1-smooth(9,11,R),R>12?1-smooth(2,3.6,rd):0); col.lerp(path,p*.95); cob=p; }
         else { const g=ga[r.i]; col.copy(g[0]).lerp(g[1],smooth(.35,.65,q)); rock=['cimen','hava','zehir','isik','hayalet','karanlik','psisik'].includes(r.id)?0:1; const st=smooth(.9,.72,n.y); col.lerp(g[3],st*.8); rock=Math.max(rock,st); const lv=1-smooth(LIQ,LIQ+1.1,y); col.lerp(g[2],lv*.45); rock=Math.max(rock,lv); if (y<LIQ+.05) col.multiplyScalar(.6); if (R>WR-4) { col.lerp(C('#7d7a80'),.6); rock=1; }
-          for (const b of bossAt[r.i]) { const d=Math.hypot(x-b.x,z-b.z); if (d<13) { const k=1-smooth(9.5,12.5,d); col.lerp(g[2].clone().lerp(C('#8c8478'),.6),k*.75); cob=Math.max(cob,k*.9); } } }
+          for (const b of bossAt[r.i]) { const d=Math.hypot(x-b.x,z-b.z); if (d<13) { const k=1-smooth(9.5,12.5,d); col.lerp(g[2].clone().lerp(C('#8c8478'),.6),k*.75); cob=Math.max(cob,k*.9); } } for (const t of townAt) { const d=Math.hypot(x-t.x,z-t.z); if (d<TWR+4) { const k=Math.max(1-smooth(1.6,3,Math.abs(d-9)),1-smooth(4.5,6.5,d))*(d<13?1:0), a=Math.atan2(-t.x,-t.z), s=Math.abs((x-t.x)*Math.cos(a)-(z-t.z)*Math.sin(a)), f=(x-t.x)*Math.sin(a)+(z-t.z)*Math.cos(a)>0?1-smooth(1.8,3.2,s):0, q=Math.max(k,f*(1-smooth(TWR-2,TWR+4,d))); col.lerp(path,q*.9); cob=Math.max(cob,q); } } }
         P.push(x,y,z); K.push(col.r,col.g,col.b); Nn.push(n.x,n.y,n.z); A.push(rock,cob); const L=r?ga[r.i][2]:vil[0]; WP_.push(x,LIQ+.28,z); WC.push(L.r,L.g,L.b,r&&(r.id==='ates'||r.id==='ejder'||r.id==='zehir')?1:0); }
       for (let j=0;j<CH;j++) for (let i=0;i<CH;i++) { const a=j*W+i,b=a+1,c=a+W,d=c+1; I.push(a,c,b,b,c,d); if (Math.min(P[a*3+1],P[b*3+1],P[c*3+1],P[d*3+1])<LIQ+.28) WI.push(a,c,b,b,c,d); }
       const g=new T.BufferGeometry(); for (const [k,v,q] of [['position',P,3],['color',K,3],['normal',Nn,3],['aK',A,2]]) g.setAttribute(k,new T.Float32BufferAttribute(v,q)); g.setIndex(I); const m=new T.Mesh(g,gm); m.receiveShadow=true; scene.add(m); this.cells.push({x:cx,z:cz,r:62,m});
       if (WI.length) { const w=new T.BufferGeometry(); w.setAttribute('position',new T.Float32BufferAttribute(WP_,3)); w.setAttribute('wc',new T.Float32BufferAttribute(WC,4)); w.setIndex(WI); const q=new T.Mesh(w,this.water()); q.renderOrder=1; scene.add(q); this.cells.push({x:cx,z:cz,r:62,m:q}); }
     }
-    this.sky(); this.props(); this.village(); this.shrines(); Pc.build(this); this.lawn();
+    this.sky(); this.props(); this.village(); this.shrines(); Tw.build(this); Dg.build(this); Du.build(this); Pc.build(this); this.lawn();
   },
   water() { return this.wm=this.wm||new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT,uD:{value:ART.ground},fc:{value:new T.Color()},sk:{value:new T.Color()},nf:{value:new T.Vector2(40,165)}},
     vertexShader:'attribute vec4 wc; varying vec4 vc; varying vec3 vp; void main(){vc=wc; vp=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -114,10 +118,11 @@ const World = {
   },
   mow(p) {
     if (Math.hypot(p.x-this.gp.x,p.z-this.gp.z)<3) return; this.gp={x:p.x,z:p.z}; const im=this.gr, st=1.12, RR=34, m4=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler(), c=new T.Color(), max=im.instanceMatrix.count; let n=0; const i0=Math.round(p.x/st), j0=Math.round(p.z/st), k=Math.ceil(RR/st);
-    for (let j=j0-k;j<=j0+k&&n<max;j++) for (let i=i0-k;i<=i0+k&&n<max;i++) { const h=hash(i,j), x=(i+hash(i+99,j)*1.2-.6)*st, z=(j+hash(i,j+99)*1.2-.6)*st, d=Math.hypot(x-p.x,z-p.z); if (d>RR) continue; const r=regionAt(x,z), R=Math.hypot(x,z); let den=r?GRASS[r.id]||0:R>18.5&&R<HOME+6?.75:0; if (!r&&den) { const an=Math.atan2(x,z); if (REG.some(g=>!g.ring&&Math.cos(an-g.mid)>0&&Math.abs(Math.sin(an-g.mid)*R)<3.4)) den=0; } if (h>den*.92) continue; const y=groundY(x,z); if (y<LIQ+.6||(r&&flat.some(f=>Math.hypot(x-f.x,z-f.z)<f.r-1))) continue;
+    for (let j=j0-k;j<=j0+k&&n<max;j++) for (let i=i0-k;i<=i0+k&&n<max;i++) { const h=hash(i,j), x=(i+hash(i+99,j)*1.2-.6)*st, z=(j+hash(i,j+99)*1.2-.6)*st, d=Math.hypot(x-p.x,z-p.z); if (d>RR) continue; const r=regionAt(x,z), R=Math.hypot(x,z); let den=x>600?0:r?GRASS[r.id]||0:R>18.5&&R<HOME+6?.75:0; if (!r&&den) { const an=Math.atan2(x,z); if (REG.some(g=>!g.ring&&Math.cos(an-g.mid)>0&&Math.abs(Math.sin(an-g.mid)*R)<3.4)) den=0; } if (h>den*.92) continue; const y=groundY(x,z); if (y<LIQ+.6||(r&&flat.some(f=>Math.hypot(x-f.x,z-f.z)<f.r-1))) continue;
       const s=(.75+hash(i+7,j+3)*.75)*Math.min(1,(RR-d)/7); q.setFromEuler(e.set(0,h*40,0)); m4.compose(pvW.set(x,y-.04,z),q,psW.set(1.35*s,s,1.35*s)); im.setMatrixAt(n,m4); const G0=r?r.g:['#6fae48','#5a9a3c']; c.set(G0[0]).lerp(C(G0[1]),noise(x*.13+7,z*.13)).multiplyScalar(1.05+hash(i+5,j)*.35); im.setColorAt(n,c); n++; }
     im.count=n; im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true;
   },
+  npc(id,n,x,z,o,q) { const m=npcModel(o); m.position.set(x,groundY(x,z),z); m.rotation.y=q&&q.ry!=null?q.ry:Math.atan2(-x,-z); this.scene.add(m); addSolid(x,z,.6); const e={id,n,x,z,m,...q}; this.npcs.push(e); return e; },
   put(key, parts, x, z, ry=0, s=1, rad=0) { const m=new T.Mesh(geo(key,parts),MAT); m.position.set(x,groundY(x,z),z); m.rotation.y=ry; m.scale.setScalar(s); m.castShadow=m.receiveShadow=true; this.scene.add(m); if(rad) addSolid(x,z,rad); return m; },
   set(name,x,z,ry=0,s=1,rad=0,o) { const g=still(name,o); g.position.set(x,groundY(x,z)-.03,z); g.rotation.y=ry; g.scale.setScalar(s); this.scene.add(g); if (rad) addSolid(x,z,rad); this.cells.push({x,z,r:14,m:g}); return g; },
   village() {
@@ -131,7 +136,7 @@ const World = {
     this.stone=new T.Group(); this.stone.position.y=5.4; this.pmat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.3,metalness:.1}); this.pc=C('#dfe6ea');
     const col=new T.Mesh(geo('column',()=>[[G.cyl(1.05,1.45,1.2,8),'#d5dad6',[0,1.6,0]],[G.cyl(.8,1.02,7.4,8),'#fff',[0,5.6,0],[0,.39,0]],[G.cyl(1.35,.82,.7,8),'#e8ece8',[0,9.5,0],[0,.39,0]],[G.oct(1),'#fff',[0,11.3,0],[0,0,0],[.75,1.7,.75]],...[-1,1].flatMap(s=>[0,1,2].map(i=>[G.box(.14,1.5,.1),'#a3121f',[s*.62,3.4+i*1.9,.78-i*.05],[0,s*.6,0]])),...[0,1,2,3,4,5,6,7,8,9].map(i=>[G.box(.13,.8,.1),'#7a1f24',[Math.sin(i*.8)*.98,2.7+i*.65,Math.cos(i*.8)*.98],[0,i*.8,.3]])]),this.pmat); col.castShadow=true; this.scene.add(col); this.scene.add(this.stone);
     REG.forEach((r,i)=>{ const m=new T.Mesh(new T.OctahedronGeometry(.42),new T.MeshBasicMaterial({color:EL[r.id].c,transparent:true})); m.position.set(Math.sin(i/13*6.283)*2.5,Math.sin(i*2.4)*.35,Math.cos(i/13*6.283)*2.5); m.scale.set(.7,1.5,.7); this.stone.add(m); this.shards.push(m); });
-    const npc=(id,n,x,z,o)=>{ const m=npcModel(o); m.position.set(x,groundY(x,z),z); m.rotation.y=Math.atan2(-x,-z); this.scene.add(m); addSolid(x,z,.6); this.npcs.push({id,n,x,z,m}); };
+    const npc=(...a)=>this.npc(...a);
     npc('umay','Umay Nine',...at(REG[0].mid+.55,9),{f:'mage',c:'#1c8f8a',w:'staff'});
     npc('korkut','Demirci Korkut',...at(REG[1].mid+.6,16),{f:'barbarian',hide:/Cape/,w:'hammer'});
     npc('ayla','Tüccar Ayla',...at(REG[3].mid+.6,16),{f:'rogue',c:'#e0912f'});
@@ -162,17 +167,17 @@ const World = {
   },
   // Metal ve karakterler için gökyüzünden yansıma
   env(ren) { const s=new T.Scene(), m=new T.Mesh(new T.SphereGeometry(50,24,12),new T.MeshBasicMaterial({side:T.BackSide,vertexColors:true})), p=m.geometry.attributes.position, K=[], c=new T.Color(); for (let i=0;i<p.count;i++) { const y=p.getY(i)/50; c.set('#6b6552'); if (y>-.05) c.set('#f6f3e4').lerp(C('#6fb2e6'),clamp(y*1.6,0,1)); K.push(c.r,c.g,c.b); } m.geometry.setAttribute('color',new T.Float32BufferAttribute(K,3)); s.add(m); const l=new T.Mesh(new T.SphereGeometry(7),new T.MeshBasicMaterial({color:C('#fff4d8').multiplyScalar(9)})); l.position.set(24,28,18); s.add(l); const g=new T.PMREMGenerator(ren); this.scene.environment=g.fromScene(s,.03).texture; g.dispose(); },
-  cull(p) { for (const c of this.cells) c.m.visible=Math.hypot(c.x-p.x,c.z-p.z)<150+c.r; },
+  cull(p) { for (const n of this.npcs) if (n.far) n.m.visible=Math.hypot(n.x-p.x,n.z-p.z)<75; for (const c of this.cells) c.m.visible=Math.hypot(c.x-p.x,c.z-p.z)<150+c.r; },
   update(dt, t, p, reg) {
-    uT.value=t; const s=reg?reg.sky:['#4fa9e6','#d8f0e4'], k=Math.min(1,dt*1.6), dark=reg&&(reg.id==='karanlik'||reg.id==='hayalet'||reg.id==='ates'||reg.id==='ejder'), U=this.skyMat.uniforms;
+    uT.value=t; const s=reg?reg.sky:['#4fa9e6','#d8f0e4'], k=Math.min(1,dt*1.6), dark=reg&&!reg.dun&&(reg.id==='karanlik'||reg.id==='hayalet'||reg.id==='ates'||reg.id==='ejder'), U=this.skyMat.uniforms;
     U.a.value.lerp(C(s[0]),k); U.b.value.lerp(C(s[1]),k); this.fog.color.copy(U.b.value); if (this.wm) { this.wm.uniforms.sk.value.copy(U.b.value); this.wm.uniforms.fc.value.copy(U.b.value).convertLinearToSRGB(); }
-    this.sun.intensity=lerp(this.sun.intensity,dark?2:3.1,k); this.hemi.intensity=lerp(this.hemi.intensity,dark?1.35:1.5,k); this.hemi.color.lerp(U.b.value.clone().lerp(C('#fff'),.5),k);
+    const dn=reg&&reg.dun; this.sun.intensity=lerp(this.sun.intensity,dn?1.5:dark?2:3.1,k); this.hemi.intensity=lerp(this.hemi.intensity,dn?.95:dark?1.35:1.5,k); this.fog.near=dn?13:40; this.fog.far=dn?44:165; this.hemi.color.lerp(U.b.value.clone().lerp(C('#fff'),.5),k);
     if ((this.ct=(this.ct||0)-dt)<0) { this.ct=.4; this.cull(p); this.mow(p); }
     this.dome.position.set(p.x,0,p.z); const g=76/2048*8, sx=Math.round(p.x/g)*g, sz=Math.round(p.z/g)*g; this.sun.target.position.set(sx,p.y||0,sz); this.sun.position.set(sx+34,(p.y||0)+52,sz+24);
     const fall={buz:-3,ates:2.4,ejder:2,su:.4,karanlik:.7,hayalet:1,zehir:1.2,psisik:.9,isik:.7}[reg&&reg.id]??-.5, a=this.motes.geometry.attributes.position, B=this.moteB, W=(v,o,w)=>((v-o)%w+w)%w-w/2;
     this.motes.material.color.set(reg?(reg.id==='buz'?'#ffffff':EL[reg.id].c):'#fff3c0').lerp(C('#fff'),.35);
     for(let i=0;i<a.count;i++) a.setXYZ(i,p.x+W(B[i*3]*50+Math.sin(t*.5+i)*1.5+(reg&&reg.id==='hava'?t*9:t*.7),p.x,50),p.y+W(B[i*3+1]*18+t*fall,p.y,18)+6,p.z+W(B[i*3+2]*50+Math.cos(t*.4+i)*1.5,p.z,50)); a.needsUpdate=true;
-    this.stone.rotation.y=t*.35; this.pmat.color.lerp(this.pc,Math.min(1,dt*3)); this.pmat.emissive.copy(this.pmat.color).multiplyScalar(.22); if (Math.hypot(p.x,p.z)<70) this.npcs.forEach((n,i)=>animate(n.m,t+i,0,0));
+    this.stone.rotation.y=t*.35; this.pmat.color.lerp(this.pc,Math.min(1,dt*3)); this.pmat.emissive.copy(this.pmat.color).multiplyScalar(.22); this.npcs.forEach((n,i)=>{ if (n.m.visible&&Math.hypot(p.x-n.x,p.z-n.z)<(n.far?45:86)) animate(n.m,t+i,0,0); });
     this.shr.forEach((m,i)=>m.rotation.y=t*.6+i);
   },
   mapCanvas(size) { const c=document.createElement('canvas'); c.width=c.height=size; const x=c.getContext('2d'), im=x.createImageData(size,size), k=(WR+8)*2/size;

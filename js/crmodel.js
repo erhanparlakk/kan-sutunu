@@ -7,9 +7,9 @@ function crMerge(parts) {
   const o=new T.BufferGeometry(); for (const [n,a] of [['position',P],['normal',N],['color',K]]) o.setAttribute(n,new T.Float32BufferAttribute(a,3)); return o;
 }
 const SPH=(a=18,b=13)=>new T.SphereGeometry(1,a,b), CAP=(r,h,n=10)=>new T.CapsuleGeometry(r,h,4,n);
-function crModel(id) {
+function crModel(id,sh) {
   const s=SP[id], R=rng(s.sd), pick=a=>a[R()*a.length|0], u1=R(), u2=R(), u3=R(), u4=R(), u5=R(), g=s.leg?2:s.of===2?s.g*2:s.g, gr=Math.min(1,g/2), M=gr, has=t=>s.t.includes(t), t1=s.t[0], t2=s.t[1];
-  const tw=(c,h,sa=0,l=0)=>'#'+C(c).offsetHSL(h,sa,l).getHexString(), hs=(u1-.5)*.13+(u4>.5?-.022:.022)*g, ls=[.075,-.02,-.125][g]||0;
+  const ph=sh?[.33,.5,.62,.17][s.sd%4]:0, tw=(c,h,sa=0,l=0)=>'#'+C(c).offsetHSL(h+ph,sa+(sh?.22:0),l+(sh?.035:0)).getHexString(), hs=(u1-.5)*.13+(u4>.5?-.022:.022)*g, ls=[.075,-.02,-.125][g]||0;
   const [a1,a2,a3]=TY[t1].c, c1=tw(a1,hs,.03+M*.06,ls+(u2-.5)*.08), c2=tw(a2,0,0,-.2*M*M), c3=t2?tw(TY[t2].c[0],hs*.4,.05*M,-.03-.08*M):tw(a3,0,.05*M,-.04*M), dk=tw(a3,hs,0,-.11*M), GL={ate:'#ffb020',ejd:'#ffcf3a',kar:'#ff3a3a',dov:'#ff5a2a',zeh:'#c8ff3a',cim:'#d4ff4a',boc:'#ff7a2a',su:'#5ff0ff',buz:'#8ff4ff',hay:'#7dffd8',psi:'#ff6af0',ele:'#fff04a',uca:'#8fe0ff',yer:'#ffb545',kay:'#ff8a3a',cel:'#ff4a3a',per:'#ff4fa8',nor:'#ff9a3a'}[t1], K1=C(c1), K2=C(c2), K3=C(c3), KD=C(dk);
   const N={}, node=(k,x=0,y=0,z=0,par)=>{ const o=N[k]={g:new T.Group(),p:[],gl:[]}; o.g.position.set(x,y,z); o.b=[x,y,z]; (par?N[par].g:body).add(o.g); return o; }, add=(k,...a)=>N[k].p.push(a), glo=(k,...a)=>N[k].gl.push(a);
   const root=new T.Group(), body=new T.Group(); root.add(body);
@@ -109,12 +109,12 @@ function crModel(id) {
   extra(t1,0,Rf); if (t2) extra(t2,1,Rf);
   // Efsaneler: taç halkası ve parıltı
   if (s.leg) { node('hale',0,Rf.b[1],Rf.b[2],'body'); N.hale.sp=1; glo('hale',G.tor(1.25,.03,6,48),tw(a2,0,0,-.05),[0,0,0],[1.45,0,0]); for (let i=0;i<6;i++) { const a=i/6*6.283; glo('hale',G.oct(.09),TY[t2||t1].c[0],[Math.sin(a)*1.25,-.12*Math.cos(a),Math.cos(a)*1.25],[0,0,0],[1,1.7,1]); } }
-  const mat=mkMat(C(TY[t2||t1].c[0]).multiplyScalar(s.leg?.9:.42),s.leg?.04:0), sk=skin({color:C('#fff')},mat,{rough:has('cel')?.34:has('su')||has('buz')?.42:.68,metal:has('cel')?.5:0}); sk.vertexColors=true; const gs=[];
+  const mat=mkMat(sh?C('#ffd75a').clone().multiplyScalar(.95):C(TY[t2||t1].c[0]).multiplyScalar(s.leg?.9:.42),sh?.05:s.leg?.04:0), sk=skin({color:C('#fff')},mat,{rough:has('cel')?.34:has('su')||has('buz')?.42:.68,metal:has('cel')?.5:0}); sk.vertexColors=true; const gs=[];
   for (const k in N) { const o=N[k]; if (o.p.length) { const q=crMerge(o.p); gs.push(q); const m=new T.Mesh(q,sk); m.castShadow=true; o.g.add(m); } if (o.gl.length) { const q=crMerge(o.gl); gs.push(q); o.g.add(new T.Mesh(q,crGlow)); } o.p=o.gl=null; }
   const dsp=mat.dispose; mat.dispose=()=>{ dsp.call(mat); gs.forEach(q=>q.dispose()); };
   const H0=[.92,1.6,2.75][g]||1.35, bx=new T.Box3().setFromObject(body), hh=s.leg?3.4:H0*(.92+u5*.18)*({snake:1.05,bug:.82,crab:.8,turtle:.85,fish:.88,orb:.95,dragon:1.12,golem:1.12}[s.plan]||1), k=hh/(bx.max.y-Math.max(0,bx.min.y)); body.scale.setScalar(k);
   const lift=fly?fly*.6:-bx.min.y*k; body.position.y=lift;
-  root.userData={cr:1,s,body,N,mat,A:{},h:hh+(fly?lift:0),w:Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*k,k,lift,fly,hop,sd:u1*9}; return root;
+  root.userData={cr:1,s,body,N,mat,A:{},h:hh+(fly?lift:0),w:Math.max(bx.max.x-bx.min.x,bx.max.z-bx.min.z)*k,k,lift,fly,hop,sd:u1*9,sh,sad:[(Rf.b[1]+Rf.b[4]*.9)*k+lift,Rf.b[2]*k]}; return root;
 }
 function crAnim(m,t,mv,atk) {
   const u=m.userData, N=u.N, b=u.body, q=t+u.sd; if (u.die!=null) return; const run=Math.sin(q*11)*mv, br=Math.sin(q*2.3), A=atk>0?Math.sin(Math.min(1,atk)*Math.PI):0;

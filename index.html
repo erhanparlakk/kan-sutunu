@@ -36,7 +36,7 @@
     </div>
   </section>
   <nav id="menu"></nav>
-  <div id="qbox"><button id="way" hidden aria-label="Hedefi haritada göster"></button><button id="track" aria-label="Görevler"></button></div>
+  <div id="qbox"><button id="way" hidden aria-label="Hedefi haritada göster"></button><button id="track" aria-label="Görevler"></button><button id="dyb" hidden aria-label="Günlük görevler"></button></div>
   <button id="mini" aria-label="Haritayı aç"><canvas width="192" height="192"></canvas></button>
   <div id="zone"></div>
   <div id="bossbar" hidden><span></span><div class="bar"><i></i></div></div>
@@ -44,6 +44,7 @@
   <div id="act"></div>
   <div id="team"></div>
   <div id="cap" hidden></div>
+  <div id="duel" hidden></div>
 </div>
 <div id="toast" role="status"></div>
 <div id="panel" hidden><div class="sheet" role="dialog" aria-modal="true"><header><h2></h2><button id="px" aria-label="Kapat">Kapat</button></header><div id="pb"></div></div></div>
@@ -70,7 +71,7 @@
 // Önce 3D kütüphanesi, sonra oyun dosyaları sırayla.
 Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(([M,g,u])=>{
   window.THREE={...M,GLTFLoader:g.GLTFLoader,skclone:u.clone};
-  for (const f of ['data','models','look','world','crdata','crstory','crmodel','game','ui','skills','gear','sets','quest','blood','market','arena','creature','pc','main']) { const s=document.createElement('script'); s.src='js/'+f+'.js'; s.async=false; document.body.append(s); }
+  for (const f of ['data','models','look','world','crdata','crstory','crmodel','game','ui','skills','gear','sets','quest','blood','market','arena','creature','mount','duel','dungeon','towns','daily','pc','main']) { const s=document.createElement('script'); s.src='js/'+f+'.js'; s.async=false; document.body.append(s); }
 }).catch(()=>{ document.querySelector('#ts').textContent='3D kütüphanesi inmedi. Bağlantını kontrol edip sayfayı yenile.'; });
 </script>
 </body>
