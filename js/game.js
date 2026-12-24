@@ -183,7 +183,7 @@ function setHero() { const old=P.m; if (old) { scene.remove(old); freeHero(old);
 function initPlayer() { P={x:S.x,z:S.z,y:0,yaw:Math.PI,vx:0,vz:0,rad:.6,hp:1,sh:0,inv:0,cd:{},acd:0,atk:0,mv:0,bf:[],roll:0,rcd:0,pcd:0,shake:0,flash:0,dead:0,m:null}; recalc(); P.hp=D.max; setHero(); }
 function transform(cls) { if (!S.sk[cls+'_0']||cls===S.cls) return; if (Mo.on) Mo.off(); if (Ar.on) return toast('Arenada sınıf değiştiremezsin'); const f=P.hp/D.max; S.eqs[S.cls]=S.eq; S.eq=S.eqs[cls]||{}; delete S.eqs[cls]; S.cls=cls; recalc(); P.hp=D.max*f; setHero(); ringFx(P.x,P.z,4,CLS[cls].c); burst(P.x,P.y+1,P.z,CLS[cls].c,20); snd('level'); UI.hud(); }
 const input={x:0,y:0,atk:false};
-let camYaw=0, camPitch=.5, camDist=11.5;
+let camYaw=0, camPitch=.34, camDist=11.5;
 function pick(r) { return P.aim=pickOne(r); }
 function pickOne(r) { if (target&&!target.dead&&target.m&&!calm(target)&&!neutral(target)&&dist(target,P)-target.rad<r) return target; let b=null,bs=1e9; for (const e of E) if (!e.dead&&e.m&&(e.wc?aimable(e):!neutral(e))) { const d=dist(e,P)-e.rad; if (d>r) continue; let a=Math.abs(((Math.atan2(e.x-P.x,e.z-P.z)-P.yaw+Math.PI*5)%(Math.PI*2))-Math.PI), s=d+a*2.5+(calm(e)?3:e.st==='chase'?-40:0); if (s<bs) { bs=s; b=e; } } return b; }
 const face=t=>{ if (t) P.yaw=Math.atan2(t.x-P.x,t.z-P.z); };
@@ -237,7 +237,23 @@ const potPrice=k=>Math.round(POT[k].a+POT[k].b*S.L), addPot=(k,n=1)=>{ S.pots[k]
 const potTier=rk=>POTK[rk<4?0:rk<7?1:2];
 function potion() { if (P.pcd>0||P.dead) return; if (Ar.on) return toast('Meydanda iksir yasak'); if (!S.pots[S.psel]) { const k=POTK.find(k=>S.pots[k]); if (!k) return toast('Can iksirin kalmadı. Köydeki Tüccar Ayla satıyor.'); S.psel=k; } if (P.hp>=D.max) return toast('Canın dolu'); const k=S.psel, q=POT[k]; S.pots[k]--; P.pcd=7; heal(D.max*q.h); Cr.heal(q.h*.8); ringFx(P.x,P.z,1.6+q.h*1.6,q.c); snd('level'); if (!S.pots[k]) { const i=POTK.indexOf(k), o=[...POTK.slice(0,i).reverse(),...POTK.slice(i+1)].find(k=>S.pots[k]); if (o) { S.psel=o; toast(`${q.n} bitti, sırada ${POT[o].k.toLocaleLowerCase('tr')} var`); } } UI.hud(); }
 function potSwap() { const own=POTK.filter(k=>S.pots[k]); if (!own.length) return toast('Can iksirin yok. Köydeki Tüccar Ayla satıyor.'); if (own.length<2) { S.psel=own[0]; toast('Yalnızca '+POT[own[0]].n.toLocaleLowerCase('tr')+' var'); } else { let i=POTK.indexOf(S.psel); do i=(i+1)%4; while (!S.pots[POTK[i]]); S.psel=POTK[i]; snd('take'); } UI.hud(); }
-const moveYaw=()=>{ const f=-input.y, r=input.x; return Math.atan2(Math.sin(camYaw)*f-Math.cos(camYaw)*r, Math.cos(camYaw)*f+Math.sin(camYaw)*r); };
+// Kamera hep arkadan bakar. Yana yürüyünce yavaşça arkaya geçer, geri çekince döner; parmakla çevrilince bekler.
+const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const Cm={hold:0, lk:null, ft:0, fg:false,
+  th() { return -Math.atan2(input.x,-input.y); },
+  yaw() { return this.lk?this.lk.h+angW(this.th()-this.lk.t):camYaw+this.th(); },
+  // karakterle kamera arasında kaya ya da ev varsa kaç adımda başlıyor
+  clear(cd,p,hy) { if (Dg.on||Ar.on) return cd; const sx=-Math.sin(camYaw), sz=-Math.cos(camYaw), c=Math.cos(p), s=Math.sin(p);
+    for (let t=1;t<cd+.6;t+=.6) { const x=P.x+sx*c*t, z=P.z+sz*c*t, y=hy-P.y+s*t; for (const o of solids[sk(x,z)]||[]) if (o.r>.75&&y<o.r*2.4+.6&&Math.hypot(x-o.x,z-o.z)<o.r+.25) return Math.max(3.6,t-.5); } return cd; },
+  tick(dt,mv) {
+    this.hold-=dt; if ((this.ft-=dt)<=0) { this.ft=.25; this.fg=E.some(e=>e.st==='chase'&&e.m&&!e.dead&&dist(e,P)<15); }
+    if (opt.cam==='el'||P.dead||mv<.12) { this.lk=null; return; }
+    const t=this.th(), a=Math.abs(t), at=input.atk||P.atk>0||!!P.beam;
+    if (this.lk&&a<2) this.lk=null; if (!this.lk&&a>2.5&&!this.fg&&!at&&this.hold<=0) this.lk={h:camYaw+t,t};
+    if (this.hold>0||at) return;
+    if (this.lk) camYaw+=angW(this.yaw()-camYaw)*Math.min(1,dt*3.2); else if (a>.14) camYaw+=Math.sin(t)*mv*dt*(this.fg?.8:1.7);
+  } };
+const moveYaw=()=>Cm.yaw();
 function updPlayer(dt) {
   for (const k in P.cd) P.cd[k]-=dt; P.acd-=dt; P.inv-=dt; P.rcd-=dt; P.pcd-=dt; for (let i=P.bf.length-1;i>=0;i--) if ((P.bf[i].t-=dt)<=0) P.bf.splice(i,1); bloodTick(dt); if (P.hide>0) { P.hide-=dt; if (P.hide<=0) P.hide=0; } if (P.sh>0&&(P.sht-=dt)<=0) P.sh=0;
   const l=Math.min(1,Math.hypot(input.x,input.y)); let mv=0, sp=0, a=P.yaw;
@@ -259,9 +275,10 @@ function updPlayer(dt) {
   m.position.set(P.x,P.y+(P.ly||0)+(Mo.on?Mo.h:0),P.z); if (P.spin>0) P.spin-=dt; m.rotation.y=P.yaw+(P.spin>0?P.spin*28:0); animate(m,tm,P.mv,P.atk,12); if (Mo.on||m.userData.sit) Mo.pose(m); if (P.roll>0) { b.rotation.x=(1-P.roll/.34)*6.283; b.position.y=.7*Math.sin(P.roll/.34*3.14); b.position.y+=1.2*(1-Math.cos(b.rotation.x))*.5; }
   P.flash=Math.max(0,P.flash-dt*5); const mt=m.userData.mat; mt.emissive.setRGB(P.flash*.8,0,0); if (P.sh>0&&!P.flash) mt.emissive.setRGB(0,.16,.18); if (P.bf.some(b=>SK[b.id]&&SK[b.id].t==='act')&&!P.flash) mt.emissive.setRGB(.22,.12,0); mt.opacity=P.hide>0?.35:1;
   // kamera
+  Cm.tick(dt,l); let cp=Dg.on?Math.max(.52,camPitch):camPitch;
   const bn=E.some(e=>(e.boss||e.final)&&e.m&&!e.dead&&e.st==='chase'); P.zm=lerp(P.zm||1,bn?1.4:1,Math.min(1,dt*2));
-  const por=cam.aspect<1, cd=camDist*P.zm*(por?1.12:1)*(Mo.on?1.25:1), hy=P.y+(por?2.2:2)+(Mo.on?Mo.h*.7:0), cx=P.x-Math.sin(camYaw)*Math.cos(camPitch)*cd, cz=P.z-Math.cos(camYaw)*Math.cos(camPitch)*cd; P.shake=Math.max(0,P.shake-dt); const q=P.shake*.8;
-  cam.position.set(cx+(Math.random()-.5)*q,Math.max(groundY(cx,cz)+1,hy+Math.sin(camPitch)*cd)+(Math.random()-.5)*q,cz); cam.lookAt(P.x,hy,P.z);
+  const por=cam.aspect<1, cd0=camDist*P.zm*(por?1.12:1)*(Mo.on?1.25:1), hy=P.y+(por?2.2:2)+(Mo.on?Mo.h*.7:0), fr=Cm.clear(cd0,cp,hy)/cd0; Cm.fr=lerp(Cm.fr||1,fr,Math.min(1,dt*(fr<(Cm.fr||1)?9:2.5))); const cd=cd0*Cm.fr; cp+=(1-Cm.fr)*.45; const ov=E.some(e=>{ if (!e.m||e.dead||e.rad<1.1) return false; const dx=e.x-P.x, dz=e.z-P.z, b=-dx*Math.sin(camYaw)-dz*Math.cos(camYaw); return b>.5&&b<cd0&&Math.abs(dx*Math.cos(camYaw)-dz*Math.sin(camYaw))<e.rad+.5; }); Cm.up=lerp(Cm.up||0,ov?1:0,Math.min(1,dt*3)); cp+=Cm.up*.42; const cx=P.x-Math.sin(camYaw)*Math.cos(cp)*cd, cz=P.z-Math.cos(camYaw)*Math.cos(cp)*cd; P.shake=Math.max(0,P.shake-dt); const q=P.shake*.8;
+  cam.position.set(cx+(Math.random()-.5)*q,Math.max(groundY(cx,cz)+1,hy+Math.sin(cp)*cd)+(Math.random()-.5)*q,cz); cam.lookAt(P.x+Math.sin(camYaw)*3,hy+(por?.55:.3),P.z+Math.cos(camYaw)*3);
 }
 const refreshShards=()=>World.shards.forEach((m,i)=>{ const on=S.shards.includes(REG[i].id)&&!0; m.visible=!on; });
 function startFinal() { const e=mkEnemy({...FINAL,i:0,final:1,x:0,z:-14}); e.st='chase'; e.cd=2; World.npcs.forEach(n=>n.m.visible=false); toast('Kan İçen sütunun altından çıktı!'); World.pc=C('#5a0d18'); quake(0,-14,9,'karanlik'); snd('dead'); return e; }
