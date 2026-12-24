@@ -70,7 +70,7 @@
 // Önce 3D kütüphanesi, sonra oyun dosyaları sırayla.
 Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/utils/SkeletonUtils.js')]).then(([M,g,u])=>{
   window.THREE={...M,GLTFLoader:g.GLTFLoader,skclone:u.clone};
-  for (const f of ['data','models','look','world','crdata','crmodel','game','ui','skills','gear','sets','quest','blood','market','arena','creature','main']) { const s=document.createElement('script'); s.src='js/'+f+'.js'; s.async=false; document.body.append(s); }
+  for (const f of ['data','models','look','world','crdata','crstory','crmodel','game','ui','skills','gear','sets','quest','blood','market','arena','creature','pc','main']) { const s=document.createElement('script'); s.src='js/'+f+'.js'; s.async=false; document.body.append(s); }
 }).catch(()=>{ document.querySelector('#ts').textContent='3D kütüphanesi inmedi. Bağlantını kontrol edip sayfayı yenile.'; });
 </script>
 </body>

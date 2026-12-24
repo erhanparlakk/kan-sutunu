@@ -80,7 +80,7 @@ const World = {
       const g=new T.BufferGeometry(); for (const [k,v,q] of [['position',P,3],['color',K,3],['normal',Nn,3],['aK',A,2]]) g.setAttribute(k,new T.Float32BufferAttribute(v,q)); g.setIndex(I); const m=new T.Mesh(g,gm); m.receiveShadow=true; scene.add(m); this.cells.push({x:cx,z:cz,r:62,m});
       if (WI.length) { const w=new T.BufferGeometry(); w.setAttribute('position',new T.Float32BufferAttribute(WP_,3)); w.setAttribute('wc',new T.Float32BufferAttribute(WC,4)); w.setIndex(WI); const q=new T.Mesh(w,this.water()); q.renderOrder=1; scene.add(q); this.cells.push({x:cx,z:cz,r:62,m:q}); }
     }
-    this.sky(); this.props(); this.village(); this.shrines(); this.lawn();
+    this.sky(); this.props(); this.village(); this.shrines(); Pc.build(this); this.lawn();
   },
   water() { return this.wm=this.wm||new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT,uD:{value:ART.ground},fc:{value:new T.Color()},sk:{value:new T.Color()},nf:{value:new T.Vector2(40,165)}},
     vertexShader:'attribute vec4 wc; varying vec4 vc; varying vec3 vp; void main(){vc=wc; vp=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

@@ -87,7 +87,9 @@ function rivalModel(r) {
 }
 function spotIn(r) { for (let g=0;g<60;g++) { const d=lerp(r.r0+12,r.r1-18,Math.random()), a=lerp(r.a0+.08,r.a1-.08,Math.random()), x=Math.sin(a)*d, z=Math.cos(a)*d; if (regionAt(x,z)===r&&!inLiquid(x,z)&&!flat.some(f=>Math.hypot(x-f.x,z-f.z)<f.r+8)) return {x,z}; } return shrineAt[r.i]; }
 const homeFor = rk => { const l=REG.filter(r=>r.rk[0]<=rk&&r.rk[2]>=rk-1); return l[Math.random()*l.length|0]||REG[0]; };
-const neutral = e => e.wc?e.daze>0||!!e.cap||!!e.gone:e.ar?Ar.cd>0:!!e.rv&&!e.rv.god&&e.st!=='chase';
+// Sakin yabani yaratığa yalnızca doğrudan ona saldırırsan zarar verirsin, yandan gelen hasar onu kızdırmaz
+const calm = e => !!e.wc&&(e.daze>0||e.st!=='chase'), aimable = e => !e.cap&&!e.gone&&(!(e.daze>0)||!!e.open);
+const neutral = e => e.wc?!aimable(e)||(calm(e)&&P.aim!==e):e.ar?Ar.cd>0:!!e.rv&&!e.rv.god&&e.st!=='chase';
 function rivalStats(e) { const r=e.rv, s=mobStat(r.rk), b=r.b, q=1+.12*(r.w.rar+r.a.rar); e.rk=r.rk; e.heal=1; e.max=s.hp*(r.god?28:9)*q*(b==='ayi'?1.3:1)*lvK(r.rk); e.dmg=s.dmg*(r.god?1.6:1.35)*lvK(r.rk)*(1+.06*r.w.rar)*(b==='boga'||b==='kurt'?1.15:1); e.xp=s.xp*(r.god?14:4); e.el=r.w.el; e.cls=r.cls; e.sp=(r.god?6:5.6)*(b==='at'?1.3:1); }
 function spawnRivals() {
   for (const r of S.rv) { if (r.god&&S.gods.includes(r.b)) continue; const g=GOD[r.b], reg=r.god?REG.find(q=>q.id===g.reg):homeFor(r.rk), p=r.god?godAt[r.b]:spotIn(reg);
@@ -238,6 +240,8 @@ function migrate(s) { s.mt=s.mt||{}; s.q=s.q||{}; s.qd=s.qd||{}; if (!s.rv) Obje
     s.eq=Object.assign({},s.armor&&{a:s.armor},s.amulet&&{m:s.amulet}); delete s.armor; delete s.amulet; for (const r of s.rv) { const g=gear(r.rk,r.god?3:0); for (const k of RSL) if (!r[k]&&g[k]) r[k]=g[k]; }
     let p=s.L-1; const keep={}; for (const [k,l] of Object.entries(s.sk)) { if (k.endsWith('_0')) keep[k]=1; else p+=l; } keep[s.cls+'_0']=1; s.sk=keep; s.pts+=p; s.slots=s.slots.map(q=>q&&SK[q]&&SK[q].em?q:null); s.tv=3; s.told=1; } if (s.shards.length>=13&&!s.em.em_azrail) s.em.em_azrail=1;
   if (!s.cr) { s.cr=newCr(); if (s.L>1) s.told5=1; }
+  if (!s.pots) { const n=s.pot||0; s.pots={p1:0,p2:0,p3:n,p4:0}; s.psel=n?'p3':'p1'; delete s.pot; } // eski iksir canın yarısını dolduruyordu
+  if (!s.dep) { s.dep=[]; if (s.L>1) s.told7=1; } while (s.dep.length<PCI) s.dep.push([]); Pc.fix(s);
   if (!s.zor) { s.zor=1; if (s.L>1) s.told6=1; }
   s.eqs=s.eqs||{}; s.ar=s.ar||{i:0,c:0,w:0,l:0,s:0,b:0};
   if (s.tv<4) { // itemler sınıflara ayrıldı: eldekilerin hepsi şu anki sınıfa geçer, elementi aynı olanlar aynı takıma düşer

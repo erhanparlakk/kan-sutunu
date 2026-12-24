@@ -46,7 +46,7 @@ REG.forEach((r,ri)=>[['alp','kill',0,8],['ayla','get',1,6],['korkut','get',2,5],
 const QMAX=6, qOn=()=>Object.keys(S.q).map(k=>QS[k]), qDone=q=>(S.q[q.id]||0)>=q.n, again=q=>S.qd[q.id]>0;
 const qGoal=q=>q.k==='kill'?`${q.n} ${q.mob} yen`:q.k==='get'?`${q.n} ${q.what} topla`:`${q.mob} yenilsin`;
 const qRewards=q=>{ const a=again(q), k=a?.6:1; return {xp:Math.round(q.xp*k),gold:Math.round(q.gold*k),mt:a?[[grade(q.rk),1]]:{alp:[[grade(q.rk),2]],ayla:[[grade(q.rk),1],['toz',1]],korkut:[[grade(q.rk),3]],umay:[['kut',1]]}[q.npc],pot:q.npc==='ayla'?3:0,item:!a&&(q.npc==='korkut'?1:q.npc==='umay'?2:0)}; };
-const qRewText=q=>{ const r=qRewards(q); return [`${nf(r.xp)} deneyim`,`${nf(r.gold)} altın`,...r.mt.map(([k,n])=>`${n} ${MT[k].n}`),...(r.pot?[r.pot+' iksir']:[]),...(r.item?['seçtiğin bir '+RAR[r.item].n+' veya daha iyi item']:[])].join(', '); };
+const qRewText=q=>{ const r=qRewards(q); return [`${nf(r.xp)} deneyim`,`${nf(r.gold)} altın`,...r.mt.map(([k,n])=>`${n} ${MT[k].n}`),...(r.pot?[r.pot+' '+POT[potTier(q.rk)].n.toLocaleLowerCase('tr')]:[]),...(r.item?['seçtiğin bir '+RAR[r.item].n+' veya daha iyi item']:[])].join(', '); };
 const qOpen=npc=>Object.values(QS).filter(q=>q.npc===npc&&!(q.id in S.q)&&S.L>=q.lv&&!(q.k==='boss'&&again(q)));
 const ROLEN={umay:'Hikâye',korkut:'Sihirli örs, + basar',ayla:'İksir, kağıt ve taş',alp:'Av görevleri',zehra:'Pazar: item al, sat',bora:'PvP arenası'};
 const npcTag=id=>{ if (id==='defne') return S.cr&&S.cr.st?['Kapsül satar','']:['! İlk yaratığın burada','#ffd23f']; if (qOn().some(q=>q.npc===id&&qDone(q))) return ['? Ödülün hazır','#ffd23f']; if (qOpen(id).some(q=>!again(q))) return ['! Görev var','#ffd23f']; return [ROLEN[id],'']; };
@@ -56,6 +56,7 @@ const questTrack=()=>{ const l=qOn(); if (!l.length) return S.L<3&&S.born&&!S.fi
 // İzlenen görevin, görev yoksa hikâyenin gidilecek yeri
 function goalOf() {
   const l=qOn(), npc=(id,t,w)=>{ const n=World.npcs.find(n=>n.id===id); return {x:n.x,z:n.z,n,t,w}; };
+  if (Pc.go) { if (dist(Pc.go,P)<4) Pc.go=null; else return {x:Pc.go.x,z:Pc.go.z,t:'Bilgisayar',w:Pc.go.n==='Köy'?'Köyde':Pc.go.n+' geçidinin yanında'}; }
   if (!l.length&&S.L<3&&S.born&&!S.fin) return npc('alp','İlk görevini al','Bekçi Alp köyde bekliyor');
   const q=l.find(q=>q.id===S.qt)||[...l].sort((a,b)=>(b.r===reg)-(a.r===reg))[0];
   if (q) { if (qDone(q)) return {...npc(q.npc,q.t,`Bitti, ödülünü ${QNPC[q.npc]} verecek`),q}; const w=`${q.what} ${S.q[q.id]||0}/${q.n}, ${q.r.n}`; if (q.k==='boss') return {...bossAt[q.r.i][q.i],q,t:q.t,w}; const m=E.filter(e=>!e.boss&&!e.rv&&!e.add&&!e.wc&&e.r===q.r&&e.n===q.mob), b=m.filter(e=>!e.dead).sort((a,b)=>dist(a,P)-dist(b,P))[0]||m[0]; return b?{x:b.x,z:b.z,q,t:q.t,w,l:m.map(e=>({x:e.hx,z:e.hz}))}:null; }
@@ -70,7 +71,7 @@ const Way={t:0,g:null,
 };
 function questDir() { const l=qOn(); if (!l.length) return S.L<3&&S.born?World.npcs.find(n=>n.id==='alp'):null; const q=l.find(q=>q.id===S.qt)||l.sort((a,b)=>(b.r===reg)-(a.r===reg))[0]; if (qDone(q)) { const n=World.npcs.find(n=>n.id===q.npc); return dist(n,P)>8?n:null; } if (q.k==='boss') { const b=bossAt[q.r.i][q.i]; return dist(b,P)>14?b:null; } let b=null,bd=1e9; for (const e of E) if (!e.dead&&!e.boss&&!e.rv&&!e.add&&e.r===q.r&&e.n===q.mob) { const d=dist(e,P); if (d<bd) { bd=d; b=e; } } return b&&bd>12?b:null; }
 function questTurn(q,done) {
-  const r=qRewards(q); delete S.q[q.id]; if (S.qt===q.id) delete S.qt; S.qd[q.id]=(S.qd[q.id]||0)+1; S.gold+=r.gold; for (const [k,n] of r.mt) addMt(k,n); S.pot+=r.pot; gainXp(r.xp); snd('level'); toast(`+${nf(r.xp)} deneyim, +${nf(r.gold)} altın`);
+  const r=qRewards(q); delete S.q[q.id]; if (S.qt===q.id) delete S.qt; S.qd[q.id]=(S.qd[q.id]||0)+1; S.gold+=r.gold; for (const [k,n] of r.mt) addMt(k,n); if (r.pot) addPot(potTier(q.rk),r.pot); gainXp(r.xp); snd('level'); toast(`+${nf(r.xp)} deneyim, +${nf(r.gold)} altın`);
   const end=()=>{ recalc(); setHero(); save(); UI.hud(); done(); }; if (!r.item) return end();
   const el=S.el||q.r.id, opts=['w','a','mhelfpy'[Math.random()*7|0]].map(t=>{ let it; do it=rollItem(q.rk,true,el,t,null,S.cls); while (it.rar<r.item); return it; });
   UI.close(); UI.choose('Ödülünü seç',QNPC[q.npc]+' üç parça çıkardı. Biri senin.',opts.map(it=>({n:itemName(it),d:`${RAR[it.rar].n}, rank ${it.rk}. `+[itemPow(it)?(it.t==='w'?'Hasar ':'Can ')+Math.round(itemPow(it)):'',...itemMain(it).map(([k,v])=>`${STAT[k]} +%${nf(v)}`),...it.af.map(([k,v])=>`${STAT[k]} +%${v}`)].filter(Boolean).join(', '),ic:itemIcon(it),c:RAR[it.rar].c,f(){ const w=wornFor(it); if (!w||score(it)>score(w)) { wear(it); if (w) S.bag.length<BAG?S.bag.push(w):dropBox(P.x,P.z,[w],0); toast(itemName(it)+' kuşanıldı'); } else if (S.bag.length<BAG) S.bag.push(it); else dropBox(P.x,P.z,[it],0); end(); }})));
