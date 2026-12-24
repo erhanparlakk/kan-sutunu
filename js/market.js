@@ -20,12 +20,12 @@ Object.assign(UI,{
         else if (d.buy) { S.gold-=pr; m.l.splice(m.l.indexOf(sel),1); S.bag.push(sel); this.sel=null; snd('level'); toast(itemName(sel)+' çantanda'); save(); } this.p_market(n); };
       return;
     }
-    const q=this.sq=this.sq||new Set(); for (const it of [...q]) if (!S.bag.includes(it)) q.delete(it); const tot=[...q].reduce((a,i)=>a+sellMk(i),0), last=q.size===1?[...q][0]:null, bk=this.bk;
-    const pick={r0:['Sıradanlar',i=>i.rar===0&&!i.up],r1:['Nadir ve altı',i=>i.rar<=1&&!i.up],ot:['Başka sınıfların',i=>i.cls&&i.cls!==S.cls&&!i.up]};
-    pb.innerHTML=h0+`<p>Satacaklarını seç. Zehra, çantadan satışın bir buçuk katını öder.</p><div class="row">${Object.entries(pick).map(([k,[t,f]])=>`<button class="btn" data-pk="${k}" ${S.bag.some(f)?'':'disabled'}>${t} (${S.bag.filter(f).length})</button>`).join('')}<button class="btn" data-pk="x" ${q.size?'':'disabled'}>Seçimi kaldır</button></div>
+    const q=this.sq=this.sq||new Set(); for (const it of [...q]) if (!S.bag.includes(it)) q.delete(it); const tot=[...q].reduce((a,i)=>a+sellMk(i),0), last=q.size===1?[...q][0]:null;
+    const pick={ot:['Başka sınıfların',i=>i.cls&&i.cls!==S.cls&&!i.up]};
+    pb.innerHTML=h0+`<p>Satacaklarını seç. Zehra, çantadan satışın bir buçuk katını öder.</p>${this.rarBar(q)}<div class="row" style="margin-top:10px">${Object.entries(pick).map(([k,[t,f]])=>`<button class="btn" data-pk="${k}" ${S.bag.some(f)?'':'disabled'}>${t} (${S.bag.filter(f).length})</button>`).join('')}<button class="btn" data-pk="x" ${q.size?'':'disabled'}>Seçimi kaldır</button></div>
      <div class="grid mk" style="margin:12px 0">${S.bag.map((it,i)=>`<div>${this.tile(it,`data-i="${i}" aria-pressed="${q.has(it)}"`,q.has(it))}<small>${nf(sellMk(it))}</small></div>`).join('')}</div>${S.bag.length?'':'<p>Çantan boş.</p>'}${last?`<div class="card">${this.info(last,1)}</div>`:''}
-     <div class="row bar2"><button class="btn go big" data-sell="1" ${q.size?'':'disabled'}>${q.size?`${q.size} itemi sat, +${nf(tot)} altın`:'Satmak için item seç'}</button>${bk?`<button class="btn" data-bk="1" ${S.gold<bk.g||S.bag.length+bk.l.length>BAG?'disabled':''}>Son satışı geri al, ${nf(bk.g)} altın</button>`:''}</div>`;
-    pb.onclick=e=>{ const b=e.target.closest('button'); if (!b||b.disabled) return; const d=b.dataset; if (d.tab) { this.mt2=d.tab; q.clear(); } else if (d.i) { const it=S.bag[d.i]; q.has(it)?q.delete(it):q.add(it); } else if (d.pk) { if (d.pk==='x') q.clear(); else S.bag.filter(pick[d.pk][1]).forEach(i=>q.add(i)); }
-      else if (d.sell) { this.bk={g:tot,l:[...q]}; S.bag=S.bag.filter(i=>!q.has(i)); S.gold+=tot; q.clear(); snd('take'); toast('+'+nf(tot)+' altın'); save(); } else if (d.bk) { S.gold-=bk.g; S.bag.push(...bk.l); this.bk=null; snd('take'); save(); } this.p_market(n); };
+     <div class="row bar2"><button class="btn go big" data-sell="1" ${q.size?'':'disabled'}>${q.size?`${q.size} itemi sat, +${nf(tot)} altın`:'Satmak için item seç'}</button>${this.bkBtn()}</div>`;
+    pb.onclick=e=>{ const b=e.target.closest('button'); if (!b||b.disabled) return; const d=b.dataset; if (d.tab) { this.mt2=d.tab; q.clear(); } else if (d.i) { const it=S.bag[d.i]; q.has(it)?q.delete(it):q.add(it); } else if (d.rr) this.rarPick(q,d.rr); else if (d.pk) { if (d.pk==='x') q.clear(); else S.bag.filter(pick[d.pk][1]).forEach(i=>q.add(i)); }
+      else if (d.sell) this.sold(q,sellMk); else if (d.bk) this.unsell(); this.p_market(n); };
   },
 });
