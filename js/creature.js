@@ -57,11 +57,12 @@ const Cr={
   tick(dt) {
     this.throwTick(dt); if ((this.sp-=dt)<0) { this.sp=1.4; this.spawn(); } if ((this.ht=(this.ht||0)-dt)<0) { this.ht=.25; this.hud(); }
     for (const u of S.cr.team) { const o=this.rec(u); if (o&&!this.rests(o)&&o.h<1&&u!==S.cr.on) o.h=Math.min(1,o.h+dt*.012); }
-    if (this.msg.length&&!UI.busy()) { const [n,l,c]=this.msg.shift(); UI.say(n,l,()=>UI.hud(),c); } const a=this.a; if (!a) return; if (Ar.on) { a.m.visible=false; return; } a.m.visible=true; if (a.o.p&&Math.random()<dt*2.2) glint(a.x,a.z,a.m.userData.h); if (Mo.on) return Mo.tick(dt,a);
+    if (this.msg.length&&!UI.busy()) { const [n,l,c]=this.msg.shift(); UI.say(n,l,()=>UI.hud(),c); } const a=this.a; if (!a) return; if (Ar.on) { a.m.visible=false; return; } a.m.visible=true; if (a.o.p&&Math.random()<dt*2.2) glint(a.x,a.z,a.m.userData.h); if (Mo.on) { Gt.ride(); return Mo.tick(dt,a); }
     a.g-=dt; for (let i=0;i<3;i++) a.cd[i]-=dt; if (a.fl>0&&(a.fl-=dt)<=0) a.m.userData.mat.emissive.setRGB(0,0,0); if (tm-a.fight>5) a.o.h=Math.min(1,a.o.h+dt*.03);
-    const foe=!P.dead&&target&&!target.dead&&target.m&&!neutral(target)&&dist(target,P)<20?target:E.find(e=>e.m&&!e.dead&&e.st==='chase'&&!neutral(e)&&dist(e,P)<16); let tx=P.x+Math.cos(P.yaw)*1.9-Math.sin(P.yaw)*1.3, tz=P.z-Math.sin(P.yaw)*1.9-Math.cos(P.yaw)*1.3, stop=.5, mv=0, i=-1;
+    let foe=!P.dead&&target&&!target.dead&&target.m&&!neutral(target)&&dist(target,P)<20?target:E.find(e=>e.m&&!e.dead&&e.st==='chase'&&!neutral(e)&&dist(e,P)<16); let tx=P.x+Math.cos(P.yaw)*1.9-Math.sin(P.yaw)*1.3, tz=P.z-Math.sin(P.yaw)*1.9-Math.cos(P.yaw)*1.3, stop=.5, mv=0, i=-1;
+    const bx=Gt.find(a,foe,0); if (bx) { foe=null; tx=bx.x; tz=bx.z; stop=a.rad+.5; }
     if (foe) { i=this.best(foe); const near=a.s.mv[i<0?0:i].f==='m'; tx=foe.x; tz=foe.z; stop=near?foe.rad+a.rad+.7:7.5; }
-    const d=Math.hypot(tx-a.x,tz-a.z); if (Math.hypot(P.x-a.x,P.z-a.z)>30) { a.x=P.x+1.5; a.z=P.z+1.5; } else if (d>stop) { turn(a,Math.atan2(tx-a.x,tz-a.z),dt*10); const sp=Math.min(D.sp*1.2,d*4)*dt; a.x+=Math.sin(a.yaw)*sp; a.z+=Math.cos(a.yaw)*sp; mv=Math.min(1,d); }
+    const d=Math.hypot(tx-a.x,tz-a.z); if (Math.hypot(P.x-a.x,P.z-a.z)>30) { a.x=P.x+1.5; a.z=P.z+1.5; } else if (bx&&(d<=stop||Gt.late())) Gt.take(bx,a); else if (d>stop) { turn(a,Math.atan2(tx-a.x,tz-a.z),dt*10); const sp=Math.min(D.sp*1.2,d*4)*dt; a.x+=Math.sin(a.yaw)*sp; a.z+=Math.cos(a.yaw)*sp; mv=Math.min(1,d); }
     else if (foe) { a.fight=tm; turn(a,Math.atan2(tx-a.x,tz-a.z),dt*12); } if (foe&&i>=0&&a.g<=0&&d<stop+.8) this.cast(foe,i); if (this.a!==a) return;
     if (a.atk>0) { a.atk+=dt*2.8; if (a.atk>1) a.atk=0; } a.mv=lerp(a.mv,mv,Math.min(1,dt*10)); const k=Math.min(1,(tm-a.t0)*3), b=a.ev&&tm-a.ev<1.2?1+Math.sin((tm-a.ev)*13)*.12:1; a.m.position.set(a.x,groundY(a.x,a.z),a.z); a.m.rotation.y=a.yaw; a.m.scale.setScalar(k*b); animate(a.m,tm,a.mv,a.atk);
   },

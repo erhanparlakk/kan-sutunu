@@ -124,7 +124,7 @@ function rivalDown(e) {
 const godAt = {}; for (const k in GOD) { const r=REG.find(q=>q.id===GOD[k].reg), d=r.ring?282:140; godAt[k]={x:Math.sin(r.mid)*d,z:Math.cos(r.mid)*d}; }
 
 // ---- Pet ----
-const ROLE = {vur:['Dövüşçü','Hedefine saldırır.'],at:['Nişancı','Uzaktan vurur.'],iyi:['Şifacı','Her 8 saniyede canını doldurur.'],kal:['Koruyucu','Her 12 saniyede kalkan verir.'],top:['Toplayıcı','Düşen kutuları ayağına getirir, altını %25 artırır.']};
+const ROLE = {vur:['Dövüşçü','Hedefine saldırır.'],at:['Nişancı','Uzaktan vurur.'],iyi:['Şifacı','Her 8 saniyede canını doldurur.'],kal:['Koruyucu','Her 12 saniyede kalkan verir.'],top:['Toplayıcı','Kutuları savaş sürerken de, daha uzaktan toplar. Altını %25 artırır.']};
 const PET = {
   kurt:{n:'Bozkurt yavrusu',kind:'kurt',c:'#8fa3b5',role:'vur',el:'hava'}, sincap:{n:'Sincap',kind:'sincap',c:'#d9782f',role:'top',el:'cimen'}, geyik:{n:'Geyik yavrusu',kind:'geyik',c:'#c08a55',role:'iyi',el:'isik'},
 };
@@ -133,14 +133,27 @@ const petModel = id => { const p=PET[id]; if (p.reg) return makeMob(p.reg.mob[2]
 let comp=null; const petNeed=l=>Math.round((8+1.5*l+.12*l*l)*(4+3*Math.min(10,1+l*.2))), petLv=l=>l<=30?l:30+(l-30)*.35;
 function setPet(id) { if (comp) { scene.remove(comp.m); comp=null; } S.pet=id; if (!id) return; if (Cr.a) { S.pets[id]=S.pets[id]||{l:1,x:0}; return; } if (!S.pets[id]) S.pets[id]={l:1,x:0}; const m=petModel(id); scene.add(m); comp={id,x:P.x+1.5,z:P.z+1.5,yaw:0,m,cd:1,t:4,atk:0,mv:0,p:PET[id]}; }
 function petXp(v) { const p=comp&&S.pets[S.pet]; if (!p||p.l>=99) return; p.x+=v; while (p.l<99&&p.x>=petNeed(p.l)) { p.x-=petNeed(p.l); p.l++; toast(PET[S.pet].n+' seviye '+p.l); } }
+// Yanındaki pet ya da yaratık yerdeki kutuya gider, içindekileri çantana koyar.
+const Gt={full:0, box:null,
+  // çanta doluysa yalnızca kağıt ya da iksir olan kutuya gider
+  can(b) { return !!b.pot||S.bag.length<BAG||b.items.some(i=>i.t==='x'); },
+  find(c,foe,top) { if (opt.gt==='yok'||P.dead||Ar.on) return null; const R=top?30:24; let o=null, bd=1e9; for (const b of boxes) { const a=tm-b.t0, d=dist(b,c); if (a<(foe&&!top?6:1)||dist(b,P)>R||d>=bd||!this.can(b)||(Dg.on&&!(b===this.box)&&!Dg.los(c.x,c.z,b.x,b.z))) continue; o=b; bd=d; } if (o!==this.box) { this.box=o; this.t0=tm; }
+    if (S.bag.length>=BAG&&tm>this.full&&boxes.some(b=>dist(b,P)<R&&b.items.length)) { this.full=tm+60; toast('Çanta dolu, kutular yerde bekliyor'); } return o; },
+  late() { return tm-this.t0>6; },
+  take(b,c) { const y=groundY(c.x,c.z)+1.6; let n=0; const say=(t,q)=>floatTxt(c.x,y+n++*.55,c.z,t,q); if (!b.op) { b.op=1; Dy.ev('kutu'); }
+    if (b.pot) { const k=b.pk||'p1'; addPot(k,b.pot); say(`+${b.pot} ${POT[k].n}`,'#ff8fa3'); b.pot=0; }
+    for (const it of [...b.items]) { if (it.t==='x') S.mt[it.id]=(S.mt[it.id]||0)+it.q; else if (S.bag.length<BAG) { S.bag.push(it); if (it.rar>2) toast(`${RAR[it.rar].n} item çantanda: ${itemName(it)}`); } else continue; b.items.splice(b.items.indexOf(it),1); say(itemName(it)+(it.t==='x'&&it.q>1?' x'+it.q:''),RAR[it.rar].c); }
+    if (!b.items.length) rmBox(b); this.box=null; snd('take'); UI.hud(); },
+  ride() { if (opt.gt==='yok') return; for (const b of [...boxes]) if (tm-b.t0>1&&dist(b,P)<5&&this.can(b)) return this.take(b,P); },
+};
 function updComp(dt) {
   const c=comp; if (!c) return; const lv=petLv(S.pets[c.id].l), k=1+lv*.07, role=c.p.role; c.cd-=dt; c.t-=dt; let tx=P.x-Math.sin(P.yaw-.9)*2.4, tz=P.z-Math.cos(P.yaw-.9)*2.4, stop=.4, sp=D.sp*1.15, box=null;
   const foe=!P.dead&&target&&!target.dead&&target.m&&!neutral(target)&&dist(target,P)<18?target:E.find(e=>e.m&&!e.dead&&e.st==='chase'&&dist(e,P)<14);
-  if (role==='top'&&!foe) box=boxes.find(b=>dist(b,P)<26&&dist(b,P)>2.6&&!(b.no>tm));
+  box=Gt.find(c,foe,role==='top');
   if (box) { tx=box.x; tz=box.z; stop=.8; } else if (foe) { tx=foe.x; tz=foe.z; stop=role==='at'?8:foe.rad+1; }
   const d=Math.hypot(tx-c.x,tz-c.z); let mv=0;
-  if (Math.hypot(P.x-c.x,P.z-c.z)>32) { c.x=P.x+1; c.z=P.z+1; } else if (d>stop) { turn(c,Math.atan2(tx-c.x,tz-c.z),dt*10); const s=Math.min(sp,d*4)*dt; c.x+=Math.sin(c.yaw)*s; c.z+=Math.cos(c.yaw)*s; mv=Math.min(1,d); }
-  else if (box) { box.x=c.x=P.x+Math.sin(P.yaw)*1.8; box.z=c.z=P.z+Math.cos(P.yaw)*1.8; box.g.position.x=box.x; box.g.position.z=box.z; box.no=tm+20; snd('take'); }
+  if (Math.hypot(P.x-c.x,P.z-c.z)>32) { c.x=P.x+1; c.z=P.z+1; } else if (d>stop&&!(box&&Gt.late())) { turn(c,Math.atan2(tx-c.x,tz-c.z),dt*10); const s=Math.min(sp,d*4)*dt; c.x+=Math.sin(c.yaw)*s; c.z+=Math.cos(c.yaw)*s; mv=Math.min(1,d); }
+  else if (box) Gt.take(box,c);
   else if (foe) { turn(c,Math.atan2(tx-c.x,tz-c.z),dt*10); if (c.cd<0) { c.cd=role==='at'?.9:.8; c.atk=.01; const m=(role==='vur'?.42:role==='at'?.4:.18)*k*(hasB('kurt')?1.5:1); if (role==='at') shoot({x:c.x,z:c.z,y:groundY(c.x,c.z)+1,a:c.yaw,sp:26,life:.6,c:EL[c.p.el].c,s:.2,mult:m,o:{echo:1,pet:1,el:c.p.el}}); else hit(foe,m,{echo:1,pet:1,el:c.p.el}); } }
   if (role==='iyi'&&c.t<0&&P.hp<D.max&&!P.dead) { c.t=8; heal(D.max*(.05+lv*.002)); ringFx(c.x,c.z,2,'#6ff09a'); }
   if (role==='kal'&&c.t<0&&foe) { c.t=12; P.sh=Math.max(P.sh,D.max*(.1+lv*.004)); P.sht=8; ringFx(P.x,P.z,2.5,'#5fe9ff'); }
